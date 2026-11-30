@@ -48,7 +48,7 @@ Implemented in source:
 - Rustls AWS-LC crypto provider initialization.
 - Servo `WindowRenderingContext`.
 - WebView creation and initial URL loading.
-- Event-loop wakeup via Servo's `EventLoopWaker` contract (no timer-based busy polling).
+- Event-loop wakeup via Servo's `EventLoopWaker` contract (no timer-based busy polling), with `Servo::spin_event_loop` called after host window/input event dispatch.
 - Frame notification, paint and present.
 - Window resize forwarding.
 - Mouse pointer movement, leave-viewport, and primary/auxiliary/secondary/back/forward button forwarding.

@@ -29,13 +29,13 @@ NIVORA is not a Chromium-based browser. Chromium, CEF, WebView2 and WebKit are n
 
 The existing Slint shell includes Dark/Light tokens, compact tab/navigation chrome, multiple tabs, keyboard shortcuts, tab reordering, and SQLite history primitives. These are existing source-level capabilities; native renderer behavior must be validated on Windows.
 
-The current application still directly constructs the legacy WebKit engine. Servo has a public Rust embedding API based on `ServoBuilder`, `WebViewBuilder`, `RenderingContext`, `WebViewDelegate`, and `EventLoopWaker`, but its embedding documentation is a work in progress. The immediate milestone is a Windows x64 Servo embedding proof of concept and a verified rendering-surface integration with Slint.
+The current application still directly constructs the legacy WebKit engine. An isolated Servo host scaffold now exists at [`tools/servo-poc`](tools/servo-poc/README.md), pinned to Servo revision `538d76323bd54c85d90cc06b73cae9e23709d013` and Rust `1.99.1`. It follows Servo's upstream Winit minimal embedder pattern and is deliberately outside the main workspace. **It has not yet been compiled or run on Windows.**
 
-See [the Servo embedding feasibility audit](docs/servo-embedding-audit.md) and [the roadmap](docs/roadmap.md).
+See the [Servo embedding feasibility audit](docs/servo-embedding-audit.md) and [roadmap](docs/roadmap.md).
 
 ## Development requirements
 
-Use the pinned Rust toolchain and Windows MSVC environment established by the Servo proof of concept. Servo's Windows build also requires its documented native dependencies and resource packaging. Do not use the old WebKit SDK or CEF SDK as a substitute for Servo.
+Use the isolated POC's pinned Rust toolchain and Windows MSVC environment for Servo experiments. Servo's Windows build also requires its documented native dependencies and resource packaging. Do not use the old WebKit SDK or CEF SDK as a substitute for Servo.
 
 Until the Servo adapter exists, the existing workspace may still be useful for UI/domain work, but a successful legacy build is not evidence that the approved browser engine works.
 

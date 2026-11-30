@@ -1,0 +1,18 @@
+[package]
+name = "nivora-servo-poc"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT"
+
+[workspace]
+
+[dependencies]
+servo = { git = "https://github.com/servo/servo", rev = "538d76323bd54c85d90cc06b73cae9e23709d013", default-features = false, features = ["aws-lc-rs", "bundled", "no-wgl"] }
+embedder_traits = { package = "servo-embedder-traits", git = "https://github.com/servo/servo", rev = "538d76323bd54c85d90cc06b73cae9e23709d013" }
+euclid = "0.22"
+rustls = { version = "0.23", default-features = false, features = ["aws-lc-rs", "std", "tls12"] }
+tracing = "0.1.44"
+url = "2.5"
+webrender_api = "0.70"
+winit = "0.30.13"

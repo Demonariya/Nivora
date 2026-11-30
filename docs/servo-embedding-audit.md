@@ -124,7 +124,7 @@ The POC pins Servo source revision `538d76323bd54c85d90cc06b73cae9e23709d013` an
 
 - A Winit native window and event loop.
 - Rustls AWS-LC provider initialization.
-- Servo `ServoBuilder` and `EventLoopWaker`.
+- Servo `ServoBuilder` and `EventLoopWaker`, with event-loop processing after host event dispatch.
 - Servo `WindowRenderingContext`.
 - A `WebViewBuilder` and minimal `WebViewDelegate`.
 - Frame notification, `WebView::paint` and rendering-context presentation.

@@ -294,10 +294,6 @@ impl ApplicationHandler<WakerEvent> for App {
         _window_id: WindowId,
         event: WindowEvent,
     ) {
-        if let Self::Running(state) = self {
-            state.servo.spin_event_loop();
-        }
-
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::RedrawRequested => {
@@ -401,6 +397,7 @@ impl ApplicationHandler<WakerEvent> for App {
             }
             WindowEvent::KeyboardInput { event, .. } => {
                 if let Self::Running(state) = self {
+                    let mut handled_shortcut = false;
                     if event.state == ElementState::Pressed {
                         let modifiers = state.modifiers.get();
                         match (&event.logical_key, modifiers) {
@@ -410,7 +407,7 @@ impl ApplicationHandler<WakerEvent> for App {
                                         webview.go_back(1);
                                     }
                                 }
-                                return;
+                                handled_shortcut = true;
                             }
                             (WinitKey::Named(WinitNamedKey::ArrowRight), value) if value.alt_key() => {
                                 if let Some(webview) = state.active_webview() {
@@ -418,7 +415,7 @@ impl ApplicationHandler<WakerEvent> for App {
                                         webview.go_forward(1);
                                     }
                                 }
-                                return;
+                                handled_shortcut = true;
                             }
                             (WinitKey::Character(value), modifiers)
                                 if value.eq_ignore_ascii_case("r") && modifiers.control_key() =>
@@ -426,12 +423,14 @@ impl ApplicationHandler<WakerEvent> for App {
                                 if let Some(webview) = state.active_webview() {
                                     webview.reload();
                                 }
-                                return;
+                                handled_shortcut = true;
                             }
                             _ => {}
                         }
                     }
-                    state.forward_keyboard(&event, event.state);
+                    if !handled_shortcut {
+                        state.forward_keyboard(&event, event.state);
+                    }
                 }
             }
             WindowEvent::Ime(Ime::Commit(text)) => {
@@ -442,6 +441,12 @@ impl ApplicationHandler<WakerEvent> for App {
                 }
             }
             _ => {}
+        }
+
+        // Servo's embedder contract requires queued WebView/input operations to
+        // be followed by event-loop processing on the host thread.
+        if let Self::Running(state) = self {
+            state.servo.spin_event_loop();
         }
     }
 }

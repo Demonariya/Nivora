@@ -89,3 +89,28 @@ No item above is marked complete until it has been executed and the logs or repe
 - Servo WebView source: https://github.com/servo/servo/blob/main/components/servo/webview.rs
 - Servo project platform and embedding overview: https://servo.org/
 - Servo desktop reference browser: https://github.com/servo/servo/tree/main/ports/servoshell
+
+
+## Source-level prototype findings (verified 2026-11-30)
+
+The upstream Servo source was inspected directly at revision `538d76323bd54c85d90cc06b73cae9e23709d013`.
+
+- Servo's upstream `components/servo/examples/winit_minimal.rs` is a concrete minimal embedder. It creates a Winit event loop/window, constructs `WindowRenderingContext`, creates Servo with `ServoBuilder`, creates a WebView with `WebViewBuilder`, paints on redraw and calls `RenderingContext::present`.
+- The example's event-loop waker posts a Winit user event; the user-event handler then calls `Servo::spin_event_loop`. This confirms that event-loop integration is an explicit part of the embedder contract.
+- The example uses a Winit-owned window. It does not demonstrate embedding Servo into an existing Slint-owned HWND.
+- Servo's current `rust-toolchain.toml` at that revision specifies Rust `1.99.1`. The NIVORA workspace currently declares Rust `1.88`; this is a toolchain compatibility gate, not something to silently override. The exact Servo release/toolchain pairing must be tested before changing the repository's MSRV.
+- The Servo workspace package version at the inspected revision is `0.8.0`. The upstream revision and package version are related evidence, but a release crate and the moving `main` branch must not be treated as interchangeable.
+- Servo's Windows servoshell manifest enables the `no-wgl` feature for its Windows target. NIVORA's proof of concept must follow the supported Windows graphics configuration rather than copying Linux/macOS defaults.
+
+### Integration conclusion
+
+The first prototype should initially reproduce the upstream Winit minimal embedder as a standalone Windows x64 executable using the exact pinned Servo source/toolchain. This isolates Servo build and rendering viability from Slint integration.
+
+Only after that baseline works should a second prototype attempt to share the Slint-owned native window/rendering surface. This sequencing prevents a Slint event-loop or HWND integration failure from being misdiagnosed as a Servo engine failure.
+
+Upstream reference files:
+
+- Minimal embedder: https://github.com/servo/servo/blob/538d76323bd54c85d90cc06b73cae9e23709d013/components/servo/examples/winit_minimal.rs
+- Servo crate manifest: https://github.com/servo/servo/blob/538d76323bd54c85d90cc06b73cae9e23709d013/components/servo/Cargo.toml
+- Servo workspace toolchain: https://github.com/servo/servo/blob/538d76323bd54c85d90cc06b73cae9e23709d013/rust-toolchain.toml
+- Windows servoshell features: https://github.com/servo/servo/blob/538d76323bd54c85d90cc06b73cae9e23709d013/ports/servoshell/Cargo.toml

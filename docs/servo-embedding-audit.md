@@ -131,7 +131,7 @@ The POC pins Servo source revision `538d76323bd54c85d90cc06b73cae9e23709d013` an
 - Window resize and mouse-wheel forwarding.
 - A command-line initial URL with an `https://example.com/` default.
 
-The scaffold is **not yet compiled or executed**. No Windows build, successful navigation, visible frame, GPU initialization, or shutdown result is claimed. Pointer/click/keyboard input, title/load UI, DPI changes, Slint integration and Windows CI remain open.
+The scaffold is **not yet compiled or executed**. No Windows build, successful navigation, visible frame, GPU initialization, or shutdown result is claimed. The expanded pointer/keyboard/navigation path is still source-only and uncompiled. Full physical-key mapping, IME composition/preedit, title/load UI, Slint integration and Windows CI remain open.
 
 Build instructions and the current scope are in [`tools/servo-poc/README.md`](../tools/servo-poc/README.md). The isolated crate has its own Rust toolchain pin and uses Servo's Windows `no-wgl` feature, matching the upstream Windows servoshell manifest at the pinned revision.
 

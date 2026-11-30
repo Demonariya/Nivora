@@ -87,20 +87,7 @@ impl AppState {
             }
         };
 
-        let winit_modifiers = self.modifiers.get();
-        let mut modifiers = Modifiers::empty();
-        if winit_modifiers.shift_key() {
-            modifiers |= Modifiers::SHIFT;
-        }
-        if winit_modifiers.control_key() {
-            modifiers |= Modifiers::CONTROL;
-        }
-        if winit_modifiers.alt_key() {
-            modifiers |= Modifiers::ALT;
-        }
-        if winit_modifiers.super_key() {
-            modifiers |= Modifiers::META;
-        }
+        let modifiers = servo_modifiers(self.modifiers.get());
 
         let key_state = match state {
             ElementState::Pressed => KeyState::Down,
@@ -117,6 +104,23 @@ impl AppState {
             false,
         )));
     }
+}
+
+fn servo_modifiers(state: ModifiersState) -> Modifiers {
+    let mut modifiers = Modifiers::empty();
+    if state.shift_key() {
+        modifiers |= Modifiers::SHIFT;
+    }
+    if state.control_key() {
+        modifiers |= Modifiers::CONTROL;
+    }
+    if state.alt_key() {
+        modifiers |= Modifiers::ALT;
+    }
+    if state.super_key() {
+        modifiers |= Modifiers::META;
+    }
+    modifiers
 }
 
 impl servo::WebViewDelegate for AppState {
@@ -310,7 +314,7 @@ impl ApplicationHandler<WakerEvent> for App {
                         webview.notify_input_event(InputEvent::Wheel(WheelEvent::new(
                             WheelDelta { x, y, z: 0.0, mode },
                             state.pointer_position.get().into(),
-                            state.modifiers.get().into(),
+                            servo_modifiers(state.modifiers.get()),
                         )));
                     }
                 }

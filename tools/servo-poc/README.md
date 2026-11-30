@@ -51,15 +51,18 @@ Implemented in source:
 - Event-loop wakeup via Servo's `EventLoopWaker` contract (no timer-based busy polling).
 - Frame notification, paint and present.
 - Window resize forwarding.
-- Mouse-wheel forwarding.
+- Mouse pointer movement, leave-viewport, and primary/auxiliary/secondary/back/forward button forwarding.
+- Common logical keys and physical codes, including modifier and repeat metadata.
+- IME committed-text forwarding.
+- Alt+Left / Alt+Right history navigation and Ctrl+R reload shortcuts.
+- HiDPI scale-factor updates and focus forwarding.
+- Mouse-wheel forwarding at the current pointer location with modifier-aware deltas.
 - Initial URL argument with a safe example.com fallback.
 
 Not implemented or verified yet:
 
-- Mouse pointer movement, click, keyboard and text input.
-- Back/forward/reload controls.
-- URL/title/load UI.
-- DPI changes after window creation.
+- Complete physical-key/location mapping and IME composition/preedit handling (the POC currently maps common physical codes and forwards committed IME text).
+- URL/title/load UI and editable address-bar input.
 - GPU/software fallback and device-loss recovery.
 - Clean repeated create/destroy and crash recovery.
 - Slint surface and event-loop integration.
@@ -71,6 +74,6 @@ A source file existing is not proof that it compiles or renders. Keep every acce
 
 1. Build and run this isolated POC on Windows x64.
 2. Fix API/build/runtime issues against the pinned Servo revision.
-3. Add pointer, keyboard and navigation event forwarding.
+3. Validate pointer, keyboard, IME and navigation forwarding against real pages.
 4. Measure resize/DPI and teardown behavior.
 5. Only then prototype Slint integration; do not prematurely add Servo to the main workspace or change the root MSRV.

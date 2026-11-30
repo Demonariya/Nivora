@@ -97,7 +97,7 @@ impl AppState {
         webview.notify_input_event(InputEvent::Keyboard(KeyboardEvent::new_without_event(
             key_state,
             key,
-            Code::Unidentified,
+            physical_code(event),
             Location::Standard,
             modifiers,
             event.repeat,

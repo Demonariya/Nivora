@@ -1,91 +1,81 @@
 # Roadmap and implementation status
 
-Status labels describe evidence in this repository, not intended work.
+Status labels describe evidence in this repository, not intended work. This roadmap supersedes the previous WebKit/CEF engine-selection plan. The approved product engine is Servo only.
 
-## Milestone 0 — repository and workspace
+## Milestone 0 — existing repository baseline
 
-- [x] Public GitHub repository created.
-- [x] Six Cargo crates and manifests added.
-- [x] Slint UI source added.
-- [x] SQLite schema and tab model source added.
-- [x] `cargo fmt --all --check` passed on a GitHub Actions Linux runner.
-- [x] `cargo check --workspace --locked` passed on GitHub Actions Linux.
-- [x] `cargo test --workspace --locked` passed on GitHub Actions Linux.
-- [x] Windows-target Rust type-check passed on GitHub Actions (this check does not compile the C++ bridge).
-- [x] Windows rendering-engine candidates evaluated at architecture/documentation level (`docs/rendering-engine-evaluation.md`).
-- [x] Engine-neutral Rust backend/view traits added to nivora-engine; existing WebKitEngine preserved behind WebKitBackend.
-- [x] Conservative engine capability reporting and unit test added (CI execution pending).
-- [x] Add isolated `nivora-cef-sys` SDK-gate crate with pinned CEF 156.0.14 / Chromium 156.0.8078.48 and exact SDK layout/version validation.
-- [x] Document Windows x64 CEF distribution setup and native integration acceptance gates (`docs/cef-sdk-setup.md`).
-- [x] Add a CEF 138+ bootstrap-compatible client DLL source, MSVC/CMake project, and PowerShell build/staging script.
-- [x] Add a gated Windows CEF bootstrap-client CI job for a pre-provisioned self-hosted runner.
-- [ ] Download/provision the pinned CEF Standard Distribution and its matching bootstrap executable separately on a Windows x64 runner.
-- [ ] Compile the bootstrap-compatible CEF client DLL with MSVC against the pinned distribution.
-- [ ] Launch the official bootstrap + Nivora client DLL and verify sandboxed renderer/GPU child processes, navigation, title updates, and clean shutdown.
-- [x] Add Rust application cdylib export and CEF bootstrap handoff to the Slint shell (native Windows build/launch pending).
-- [ ] Initialize CEF browser process and integrate its message pump with the Slint UI event loop.\n- [ ] Embed a CEF browser HWND in Slint and validate resize/focus/DPI/lifetime.
-- [ ] Production rendering backend decision accepted by Windows runtime tests.
-- [ ] Android application/client repository and shared-core integration located or established.
+- [x] Public GitHub repository and `main` branch.
+- [x] Rust workspace and Slint native browser chrome.
+- [x] Engine-neutral backend/view abstraction exists in `nivora-engine`.
+- [x] SQLite history primitives and in-memory tab model exist.
+- [x] Existing host Rust formatting/check/test CI exists.
+- [x] Existing Windows Rust type-check job exists (does not prove native Servo compilation).
+- [x] Repository audit completed and Servo embedding feasibility documented in `docs/servo-embedding-audit.md`.
+- [ ] Remove stale WebKit/CEF production assumptions from architecture and CI after Servo adapter is validated.
 
-## UI/UX milestone — native Slint chrome
+## Milestone 1 — Servo feasibility and Windows proof of concept
 
-- [x] Shared Dark/Light design tokens.
-- [x] Reusable IconButton, TextButton, TabItem, and AddressField components.
-- [x] Compact tab strip and navigation/address toolbar.
-- [x] Optional vertical presentation for the current tab.
-- [x] Functional Quick Settings for appearance and tab placement.
-- [x] Hover, pressed, disabled, focus, and loading feedback.
-- [x] Accessible names, roles, and default actions for custom controls.
-- [x] Keep the settings popover inside the Slint chrome region so the native WebKit child HWND cannot cover it.
-- [ ] Follow Windows System appearance automatically.
-- [x] Independent WKView/WKPage ownership per tab, lazy view creation, tab switching, and close-time teardown (source implementation; native runtime validation pending).
-- [x] Main-page title updates from WKPageStateClient, including background-tab title retention.
-- [x] Per-tab close controls and middle-click tab closing (source implementation; native runtime validation pending).
-- [ ] Favicon retrieval (the selected WinCairo SDK's public C API path is not yet verified).
-- [x] Horizontal tab drag-and-drop reordering using Slint DragArea/DropArea and stable tab IDs (native runtime validation pending).
-- [x] Engine-reported loading progress from WKPageGetEstimatedProgress.
-- [ ] Search suggestions and security/TLS indicators.
-- [ ] Functional bookmarks, history, downloads, passwords, and extensions panels.
-- [ ] Settings categories and accessibility keyboard traversal tests.
-- [ ] Windows visual QA at small/normal/maximized sizes and 100%–200% DPI.
+- [ ] Pin a Servo git revision and compatible Rust toolchain.
+- [ ] Record the exact MSVC, Windows SDK, GStreamer and graphics dependencies.
+- [ ] Build Servo for Windows x64 using a reproducible setup.
+- [ ] Add a dedicated `nivora-servo` crate using Servo's public embedding API.
+- [ ] Implement `EventLoopWaker` without busy polling.
+- [ ] Implement a minimal `ServoDelegate` and `WebViewDelegate`.
+- [ ] Implement or adapt a supported `RenderingContext`.
+- [ ] Create and present a WebView.
+- [ ] Load local HTML and a live HTTPS page.
+- [ ] Verify title/load notifications, navigation, reload and history traversal.
+- [ ] Forward keyboard, pointer and wheel input.
+- [ ] Verify resize, DPI, focus, visibility and teardown.
+- [ ] Integrate the rendering surface with the existing Slint chrome on Windows.
+- [ ] Add a native Windows CI job that compiles and launches the Servo host.
 
-## Milestone 1 — first WinCairo view
+**Acceptance gate:** a Windows x64 prototype visibly renders and navigates real web content through Servo, with repeatable startup/shutdown and no WebKit, Chromium, CEF or WebView2 runtime.
 
-- [x] Inspect upstream WinCairo WKView header and implementation.
-- [x] Add C++ bridge calling the public WKView/WKPage APIs.
-- [x] Add Rust ownership wrapper and navigation event callback ABI.
-- [x] Add Slint raw HWND extraction and geometry synchronization.
-- [ ] Compile bridge with MSVC against a real WebKit SDK.
-- [ ] Verify required exports in the exact WebKit2.dll.
-- [ ] Launch and navigate to a live HTTPS site.
-- [ ] Verify Back, Forward, Reload, resize, focus, DPI, and teardown.
+## Milestone 2 — native browser core
 
-## Milestone 2 — browser core
+- [x] Existing tab model and Slint tab/navigation chrome (source-level).
+- [x] Existing SQLite history primitives (source-level).
+- [ ] Replace direct WebKitEngine construction with the Servo backend.
+- [ ] Wire per-tab Servo WebView ownership and lifecycle.
+- [ ] Persist sessions, bookmarks and preferences in SQLite.
+- [ ] Implement downloads and permission prompts.
+- [ ] Implement private browsing with isolated ephemeral profile/storage state.
+- [ ] Implement website permission and cookie controls.
+- [ ] Add crash recovery and safe shutdown.
 
-- [x] Multi-tab WebKit view lifecycle source implementation (native runtime validation pending).
-- [x] Persist completed normal-mode navigations in SQLite under %APPDATA%\\Nivora\\browser.sqlite3 (history API supports recent, search, delete, and clear; UI panel pending).
-- [ ] Persist bookmarks in SQLite.
-- [ ] Downloads and permission UI.
-- [ ] Private browsing with isolated ephemeral website data store.
-- [ ] Password storage using Windows DPAPI and WebAuthn integration.
-- [ ] Site permissions, content settings, and privacy controls.
+## Milestone 3 — independent WebExtensions platform
 
-## Milestone 3 — Chromium extensions (conditional on CEF spike)
+- [ ] Define extension package validation and manifest parsing.
+- [ ] Implement extension registry, lifecycle and permission model.
+- [ ] Implement isolated extension JavaScript execution contexts.
+- [ ] Implement background worker lifecycle appropriate to Manifest V3.
+- [ ] Implement content scripts and isolated worlds.
+- [ ] Implement extension messaging and storage.
+- [ ] Add a strict Rust-to-JavaScript API bridge.
+- [ ] Implement Chrome-compatible APIs incrementally with conformance tests.
+- [ ] Add extension toolbar popup/options UI.
+- [ ] Test Dark Reader, uBlock Origin, Bitwarden, Stylus, Tampermonkey, SponsorBlock and Return YouTube Dislike.
+- [ ] Publish an evidence-based compatibility matrix; installation alone is not compatibility.
 
-- [x] Pin CEF branch, Chromium version, and Windows x64 Standard Distribution candidate; license packaging remains pending.
-- [ ] Capture `chrome://extensions-support` API inventory for the pinned build.
-- [ ] Verify MV3 service-worker lifecycle and required APIs.
-- [ ] Implement isolated `nivora-cef-sys` backend spike without deleting WebKit.
-- [ ] Integrate extension action/popup/options UI and permission prompts.
-- [ ] Test uBlock Origin, Dark Reader, Bitwarden, Tampermonkey, SponsorBlock and Privacy Badger.
-- [ ] Publish an evidence-based extension compatibility matrix.
+## Milestone 4 — privacy, performance and product hardening
 
-## Milestone 4 — product hardening
+- [ ] Tracker blocking and per-site privacy controls.
+- [ ] Secure DNS and HTTPS upgrade policy.
+- [ ] CPU/memory instrumentation and reproducible benchmarks.
+- [ ] Cold/warm startup and 5/10/20-tab benchmarks.
+- [ ] GPU and media playback validation.
+- [ ] Installer, updater and signed release pipeline.
+- [ ] Accessibility, DPI and Windows visual QA.
+- [ ] Security and dependency audits.
 
-- [ ] Crash recovery and process termination handling.
-- [x] Win32 thread-message keyboard shortcuts: Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+Shift+Tab (native runtime validation pending).
-- [ ] Accessibility keyboard traversal tests.
-- [ ] Installer, signed releases, update channel.
-- [ ] Native Windows UI automation and end-to-end regression tests.
+## Migration policy
 
-**Current milestone:** the Rust application exposes a cdylib entrypoint for the CEF bootstrap path. The native bootstrap client dispatches CEF child processes, initializes the browser process with the bootstrap-provided sandbox pointer, runs CEF's UI/message loop on its supported dedicated Windows thread, and then starts the Rust/Slint shell on the bootstrap main thread. CEF initialization and shutdown are source-level changes only: the native DLL has not yet been compiled or launched on Windows because the pinned CEF SDK/bootstrap runner is not provisioned. No `CefBrowser` is created and no web content is rendered by CEF yet. The normal desktop build retains WebKit as the only production rendering runtime. The next gates are CEF browser creation on its UI thread, HWND embedding, resize/focus/DPI/lifetime handling, and Windows runtime verification.
+- Servo is the only approved rendering engine.
+- Do not introduce Chromium, CEF, WebView2, WebKit or another engine as a fallback.
+- Preserve reusable Slint UI, tab model, storage and engine-neutral contracts.
+- Do not delete the old native bridge until the Servo prototype has passed its Windows acceptance gate; after that, retire the legacy code rather than keeping it as a selectable runtime.
+- Keep engine-specific types out of browser-domain and UI contracts.
+- Never mark a gate complete without executing its validation.
+
+**Current milestone:** Milestone 1 — Servo feasibility and Windows proof of concept. The repository audit is complete; the Servo adapter and native rendering integration are not yet implemented.

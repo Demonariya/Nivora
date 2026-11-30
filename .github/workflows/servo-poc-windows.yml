@@ -1,0 +1,71 @@
+name: Servo POC — Windows x64
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/servo-poc/**"
+      - ".github/workflows/servo-poc-windows.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: servo-poc-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build pinned Servo embedder (MSVC x64)
+    runs-on: windows-2025
+    timeout-minutes: 360
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Verify pinned toolchain and native compiler
+        shell: pwsh
+        working-directory: tools/servo-poc
+        run: |
+          rustup show active-toolchain
+          rustc --version
+          cargo --version
+          cl.exe
+
+      - name: Restore Cargo cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~\.cargo\registry
+            ~\.cargo\git
+            tools/servo-poc/target
+          key: servo-poc-windows-${{ runner.os }}-${{ hashFiles('tools/servo-poc/Cargo.toml', 'tools/servo-poc/rust-toolchain.toml') }}
+          restore-keys: |
+            servo-poc-windows-${{ runner.os }}-
+
+      - name: Build isolated Servo POC
+        shell: pwsh
+        working-directory: tools/servo-poc
+        run: |
+          cargo build --verbose 2>&1 | Tee-Object -FilePath servo-poc-build.log
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+      - name: Upload build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: servo-poc-windows-build-${{ github.run_number }}
+          path: |
+            tools/servo-poc/servo-poc-build.log
+            tools/servo-poc/target/debug/nivora_servo_poc.exe
+          if-no-files-found: warn
+          retention-days: 14

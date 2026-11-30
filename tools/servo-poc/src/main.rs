@@ -180,8 +180,8 @@ fn physical_code(event: &winit::event::KeyEvent) -> Code {
         KeyCode::ControlRight => Code::ControlRight,
         KeyCode::AltLeft => Code::AltLeft,
         KeyCode::AltRight => Code::AltRight,
-        KeyCode::MetaLeft => Code::MetaLeft,
-        KeyCode::MetaRight => Code::MetaRight,
+        KeyCode::SuperLeft => Code::MetaLeft,
+        KeyCode::SuperRight => Code::MetaRight,
         _ => Code::Unidentified,
     }
 }

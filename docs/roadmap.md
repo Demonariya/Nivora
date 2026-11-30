@@ -32,7 +32,7 @@ Status labels describe evidence in this repository, not intended work. This road
 - [ ] Verify keyboard, pointer, click and committed-IME input on real pages; complete physical-key mapping and IME composition/preedit support.
 - [ ] Verify resize, DPI, focus, visibility, GPU behavior and clean teardown.
 - [ ] Integrate the rendering surface with the existing Slint chrome on Windows.
-- [ ] Add a native Windows CI job that compiles the actual POC.
+- [x] Add a native Windows x64 CI workflow for the actual POC (`.github/workflows/servo-poc-windows.yml`; execution result pending).
 
 **Acceptance gate:** a Windows x64 prototype visibly renders and navigates real web content through Servo, with repeatable startup/shutdown and no WebKit, Chromium, CEF or WebView2 runtime. Source scaffolding does not satisfy this gate.
 

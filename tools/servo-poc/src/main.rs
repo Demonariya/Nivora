@@ -1,27 +1,33 @@
-/* This Source Code Form is subject to the terms of the Mozilla Public\n * License, v. 2.0. If a copy of the MPL was not distributed with this\n * file, You can obtain one at https://mozilla.org/MPL/2.0/. */\n\n//! NIVORA Servo Windows proof of concept.
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+//! NIVORA Servo Windows proof of concept.
 //!
-//! This deliberately mirrors Servo's upstream winit_minimal example first.
-//! It validates Servo startup, WebView creation, frame presentation, resize,
-//! wheel forwarding and event-loop wakeups independently of Slint integration.
+//! This host follows Servo's upstream Winit example and exercises native
+//! pointer, keyboard, navigation, resize, DPI and focus event forwarding.
 //!
 //! Upstream reference (MPL-2.0):
 //! https://github.com/servo/servo/blob/538d76323bd54c85d90cc06b73cae9e23709d013/components/servo/examples/winit_minimal.rs
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::error::Error;
 use std::rc::Rc;
 
 use euclid::Scale;
 use servo::{
-    InputEvent, Modifiers, Servo, ServoBuilder, WebView, WebViewBuilder, WheelDelta, WheelEvent,
-    WheelMode, WindowRenderingContext,
+    Code, ImeEvent, InputEvent, Key, KeyState, KeyboardEvent, Location, Modifiers, MouseButton,
+    MouseButtonAction, MouseButtonEvent, MouseLeftViewportEvent, MouseMoveEvent, NamedKey, Servo,
+    ServoBuilder, WebView, WebViewBuilder, WheelDelta, WheelEvent, WheelMode,
+    WindowRenderingContext,
 };
 use tracing::warn;
 use url::Url;
 use webrender_api::units::DevicePoint;
 use winit::application::ApplicationHandler;
-use winit::event::{MouseScrollDelta, WindowEvent};
+use winit::event::{ElementState, Ime, MouseButton as WinitMouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop, EventLoopProxy};
+use winit::keyboard::{Key as WinitKey, ModifiersState, NamedKey as WinitNamedKey};
 use winit::raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use winit::window::{Window, WindowAttributes, WindowId};
 
@@ -41,6 +47,76 @@ struct AppState {
     servo: Servo,
     rendering_context: Rc<WindowRenderingContext>,
     webviews: RefCell<Vec<WebView>>,
+    pointer_position: Cell<DevicePoint>,
+    modifiers: Cell<ModifiersState>,
+}
+
+impl AppState {
+    fn active_webview(&self) -> Option<WebView> {
+        self.webviews.borrow().last().cloned()
+    }
+
+    fn forward_keyboard(&self, event: &winit::event::KeyEvent, state: ElementState) {
+        let Some(webview) = self.active_webview() else {
+            return;
+        };
+
+        let key = match &event.logical_key {
+            WinitKey::Character(value) => Key::Character(value.to_string()),
+            WinitKey::Named(named) => Key::Named(match named {
+                WinitNamedKey::Enter => NamedKey::Enter,
+                WinitNamedKey::Escape => NamedKey::Escape,
+                WinitNamedKey::Backspace => NamedKey::Backspace,
+                WinitNamedKey::Tab => NamedKey::Tab,
+                WinitNamedKey::Delete => NamedKey::Delete,
+                WinitNamedKey::ArrowDown => NamedKey::ArrowDown,
+                WinitNamedKey::ArrowLeft => NamedKey::ArrowLeft,
+                WinitNamedKey::ArrowRight => NamedKey::ArrowRight,
+                WinitNamedKey::ArrowUp => NamedKey::ArrowUp,
+                WinitNamedKey::Home => NamedKey::Home,
+                WinitNamedKey::End => NamedKey::End,
+                WinitNamedKey::PageDown => NamedKey::PageDown,
+                WinitNamedKey::PageUp => NamedKey::PageUp,
+                WinitNamedKey::Insert => NamedKey::Insert,
+                WinitNamedKey::F5 => NamedKey::F5,
+                WinitNamedKey::F12 => NamedKey::F12,
+                _ => NamedKey::Unidentified,
+            }),
+            WinitKey::Dead(_) | WinitKey::Unidentified(_) => {
+                Key::Named(NamedKey::Unidentified)
+            }
+        };
+
+        let winit_modifiers = self.modifiers.get();
+        let mut modifiers = Modifiers::empty();
+        if winit_modifiers.shift_key() {
+            modifiers |= Modifiers::SHIFT;
+        }
+        if winit_modifiers.control_key() {
+            modifiers |= Modifiers::CONTROL;
+        }
+        if winit_modifiers.alt_key() {
+            modifiers |= Modifiers::ALT;
+        }
+        if winit_modifiers.super_key() {
+            modifiers |= Modifiers::META;
+        }
+
+        let key_state = match state {
+            ElementState::Pressed => KeyState::Down,
+            ElementState::Released => KeyState::Up,
+        };
+
+        webview.notify_input_event(InputEvent::Keyboard(KeyboardEvent::new_without_event(
+            key_state,
+            key,
+            Code::Unidentified,
+            Location::Standard,
+            modifiers,
+            event.repeat,
+            false,
+        )));
+    }
 }
 
 impl servo::WebViewDelegate for AppState {
@@ -94,6 +170,8 @@ impl App {
             servo,
             rendering_context,
             webviews: RefCell::default(),
+            pointer_position: Cell::new(DevicePoint::default()),
+            modifiers: Cell::new(ModifiersState::default()),
         });
 
         let initial_url = std::env::args()
@@ -140,7 +218,7 @@ impl ApplicationHandler<WakerEvent> for App {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::RedrawRequested => {
                 if let Self::Running(state) = self {
-                    if let Some(webview) = state.webviews.borrow().last() {
+                    if let Some(webview) = state.active_webview() {
                         webview.paint();
                         state.rendering_context.present();
                     }
@@ -148,14 +226,76 @@ impl ApplicationHandler<WakerEvent> for App {
             }
             WindowEvent::Resized(size) => {
                 if let Self::Running(state) = self {
-                    if let Some(webview) = state.webviews.borrow().last() {
+                    if let Some(webview) = state.active_webview() {
                         webview.resize(size);
+                    }
+                }
+            }
+            WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
+                if let Self::Running(state) = self {
+                    if let Some(webview) = state.active_webview() {
+                        webview.set_hidpi_scale_factor(Scale::new(scale_factor as f32));
+                        let size = state.window.inner_size();
+                        webview.resize(size);
+                    }
+                }
+            }
+            WindowEvent::Focused(focused) => {
+                if let Self::Running(state) = self {
+                    if let Some(webview) = state.active_webview() {
+                        webview.set_focused(focused);
+                    }
+                }
+            }
+            WindowEvent::ModifiersChanged(modifiers) => {
+                if let Self::Running(state) = self {
+                    state.modifiers.set(modifiers.state());
+                }
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                if let Self::Running(state) = self {
+                    let point = DevicePoint::new(position.x as f32, position.y as f32);
+                    state.pointer_position.set(point);
+                    if let Some(webview) = state.active_webview() {
+                        webview.notify_input_event(InputEvent::MouseMove(MouseMoveEvent::new(point.into())));
+                    }
+                }
+            }
+            WindowEvent::CursorLeft { .. } => {
+                if let Self::Running(state) = self {
+                    if let Some(webview) = state.active_webview() {
+                        webview.notify_input_event(InputEvent::MouseLeftViewport(
+                            MouseLeftViewportEvent::default(),
+                        ));
+                    }
+                }
+            }
+            WindowEvent::MouseInput { state: button_state, button, .. } => {
+                if let Self::Running(state) = self {
+                    let button = match button {
+                        WinitMouseButton::Left => MouseButton::Primary,
+                        WinitMouseButton::Middle => MouseButton::Auxiliary,
+                        WinitMouseButton::Right => MouseButton::Secondary,
+                        WinitMouseButton::Back => MouseButton::Back,
+                        WinitMouseButton::Forward => MouseButton::Forward,
+                        WinitMouseButton::Other(value) => MouseButton::Other(value),
+                    };
+                    let action = match button_state {
+                        ElementState::Pressed => MouseButtonAction::Down,
+                        ElementState::Released => MouseButtonAction::Up,
+                    };
+                    if let Some(webview) = state.active_webview() {
+                        webview.notify_input_event(InputEvent::MouseButton(MouseButtonEvent::new(
+                            action,
+                            button,
+                            state.pointer_position.get().into(),
+                        )));
                     }
                 }
             }
             WindowEvent::MouseWheel { delta, .. } => {
                 if let Self::Running(state) = self {
-                    if let Some(webview) = state.webviews.borrow().last() {
+                    if let Some(webview) = state.active_webview() {
                         let (x, y, mode) = match delta {
                             MouseScrollDelta::LineDelta(dx, dy) => (
                                 (dx * 76.0) as f64,
@@ -169,9 +309,51 @@ impl ApplicationHandler<WakerEvent> for App {
 
                         webview.notify_input_event(InputEvent::Wheel(WheelEvent::new(
                             WheelDelta { x, y, z: 0.0, mode },
-                            DevicePoint::default().into(),
-                            Modifiers::default(),
+                            state.pointer_position.get().into(),
+                            state.modifiers.get().into(),
                         )));
+                    }
+                }
+            }
+            WindowEvent::KeyboardInput { event, .. } => {
+                if let Self::Running(state) = self {
+                    if event.state == ElementState::Pressed {
+                        let modifiers = state.modifiers.get();
+                        match (&event.logical_key, modifiers) {
+                            (WinitKey::Named(WinitNamedKey::ArrowLeft), value) if value.alt_key() => {
+                                if let Some(webview) = state.active_webview() {
+                                    if webview.can_go_back() {
+                                        webview.go_back(1);
+                                    }
+                                }
+                                return;
+                            }
+                            (WinitKey::Named(WinitNamedKey::ArrowRight), value) if value.alt_key() => {
+                                if let Some(webview) = state.active_webview() {
+                                    if webview.can_go_forward() {
+                                        webview.go_forward(1);
+                                    }
+                                }
+                                return;
+                            }
+                            (WinitKey::Character(value), modifiers)
+                                if value.eq_ignore_ascii_case("r") && modifiers.control_key() =>
+                            {
+                                if let Some(webview) = state.active_webview() {
+                                    webview.reload();
+                                }
+                                return;
+                            }
+                            _ => {}
+                        }
+                    }
+                    state.forward_keyboard(&event, event.state);
+                }
+            }
+            WindowEvent::Ime(Ime::Commit(text)) => {
+                if let Self::Running(state) = self {
+                    if let Some(webview) = state.active_webview() {
+                        webview.notify_input_event(InputEvent::Ime(ImeEvent::Commit(text)));
                     }
                 }
             }

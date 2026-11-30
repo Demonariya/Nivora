@@ -1,72 +1,52 @@
-# Nivora
+# NIVORA
 
 [![Made with Slint](https://raw.githubusercontent.com/slint-ui/slint/v1.19.1/logo/MadeWithSlint-logo-whitebg.png)](https://slint.dev/)
 
-A lightweight, privacy-focused Windows browser powered by Rust and WebKit.
+A lightweight, privacy-focused Windows browser built with Rust and Slint, with **Servo as its approved rendering engine**.
 
-Nivora uses the official WebKit WinCairo port through its native WKView C API. The UI is Rust + Slint, with a narrow C++ ABI bridge. There is no WebView2, Chromium, Electron, or CEF fallback.
+NIVORA is not a Chromium-based browser. Chromium, CEF, WebView2 and WebKit are not approved rendering backends. The current repository still contains legacy WebKit/CEF experiments from earlier architecture iterations; they are migration work to be retired, not product fallbacks. **Servo embedding is not yet complete**, and the application must not be described as a working Servo browser until the Windows proof of concept passes.
 
-## Workspace
+## Product direction
 
-- nivora-app — executable and lifecycle
-- nivora-ui — Slint interface and native HWND host
-- nivora-engine — browser-engine facade and URL normalization
-- nivora-webkit-sys — Rust FFI and C++ WinCairo bridge
-- nivora-storage — SQLite history primitives
-- nivora-tabs — in-memory tab model
+- Rust-first native Windows application.
+- Servo for HTML, CSS, JavaScript and page rendering.
+- Slint for native browser chrome.
+- SQLite for persistent browser data.
+- An independently implemented WebExtensions compatibility layer as a later milestone. Chrome extensions do not run automatically on Servo.
+- No fake feature implementations or unsupported compatibility claims.
 
-## Current interface
+## Existing workspace
 
-The native Slint shell now uses a shared Dark/Light token palette, compact top tab treatment, a focused address/search field, minimal Back/Forward/Reload controls, optional vertical placement for the current tab, and a compact Quick Settings popover. Controls include hover, pressed, disabled, and focus feedback, short transitions, and accessible labels/actions.
+- `nivora-app` — executable and lifecycle.
+- `nivora-ui` — Slint interface and current native window integration.
+- `nivora-engine` — engine-neutral browser backend/view facade.
+- `nivora-webkit-sys` — legacy WebKit bridge; scheduled for retirement after Servo migration.
+- `nivora-cef-sys` — legacy CEF bootstrap experiment; not an approved engine.
+- `nivora-storage` — SQLite history primitives.
+- `nivora-tabs` — in-memory tab model.
 
-The tab-placement switch changes the presentation of the current tab only. Multi-tab WebKit ownership, tab drag-and-drop, automatic Windows appearance detection, bookmark/history/download panels, suggestions, favicons, TLS/security indicators, and real percentage-based loading progress are not yet implemented. These are intentionally not represented by non-functional controls.
+## Current status
 
-See [the UI design system](docs/ui-design-system.md) for the palette, component inventory, interaction behavior, and native child-window constraints.
+The existing Slint shell includes Dark/Light tokens, compact tab/navigation chrome, multiple tabs, keyboard shortcuts, tab reordering, and SQLite history primitives. These are existing source-level capabilities; native renderer behavior must be validated on Windows.
 
-## Build requirements
+The current application still directly constructs the legacy WebKit engine. Servo has a public Rust embedding API based on `ServoBuilder`, `WebViewBuilder`, `RenderingContext`, `WebViewDelegate`, and `EventLoopWaker`, but its embedding documentation is a work in progress. The immediate milestone is a Windows x64 Servo embedding proof of concept and a verified rendering-surface integration with Slint.
 
-Windows 11 x64, Rust stable 1.88+, Visual Studio with Desktop development with C++ and Windows SDK, CMake, Ninja, Git, Perl, Python 3.11, Ruby, LLVM, gperf, and a locally built official WebKit WinCairo SDK.
+See [the Servo embedding feasibility audit](docs/servo-embedding-audit.md) and [the roadmap](docs/roadmap.md).
 
-Read docs/webkit-wincairo.md. Run scripts/setup-windows.ps1, then scripts/build-webkit.ps1. Set WEBKIT_INCLUDE_DIR to the include directory containing WebKit/WKBase.h, WEBKIT_LIB_DIR to the directory containing WebKit2.lib, and WEBKIT_RUNTIME_DIR to the directory containing the matching WebKit2.dll for native CI export verification. Then run cargo fmt --all --check, cargo check --workspace, cargo test --workspace, and cargo build --release -p nivora-app. Set WEBKIT_RUNTIME_DIR to the matching runtime folder and launch with scripts/run-nivora.ps1 so WebKit2.dll and its helper processes are discoverable.
+## Development requirements
 
-The Windows build fails if required WebKit headers or the import library are missing. The non-Windows Rust path explicitly reports WinCairo as unavailable; it is not a substitute engine. CI also performs a Windows-target Rust type-check; that explicit check-only mode does not compile or link the C++ bridge.
+Use the pinned Rust toolchain and Windows MSVC environment established by the Servo proof of concept. Servo's Windows build also requires its documented native dependencies and resource packaging. Do not use the old WebKit SDK or CEF SDK as a substitute for Servo.
 
-## Validation gate
+Until the Servo adapter exists, the existing workspace may still be useful for UI/domain work, but a successful legacy build is not evidence that the approved browser engine works.
 
-CI installs Slint's Linux native build dependencies, verifies Rust formatting, checks the host workspace, runs unit tests, and type-checks Windows Rust code. Native MSVC compilation, actual WebKit2.dll export verification, HTTPS navigation, HWND z-order/focus/input, resize/DPI, and native teardown still require a Windows runner with the matching WebKit SDK. See docs/roadmap.md for the acceptance checklist.
+## Validation policy
 
-WebKit binaries are not vendored. Nivora's original source is MIT-licensed; third-party licenses remain applicable. See [third-party license notes](docs/third-party-licenses.md) before redistribution.
+- Run formatting, workspace checks and unit tests for every change.
+- Add a real Windows x64 Servo build and runtime test before marking engine integration complete.
+- Test actual navigation, input, resize/DPI, frame presentation and shutdown.
+- Record limitations explicitly.
+- Never claim Chrome extension compatibility based only on package installation; the extension runtime, APIs, background lifecycle, content scripts, permissions and UI require independent implementation and tests.
 
+## License
 
-## Multi-tab implementation
-
-The browser shell now has a real tab model backed by independent WebKit WinCairo views. Each opened tab lazily creates its own WKView/WKPage, retains its navigation state while hidden, and is shown again when selected. Closing a tab destroys its native view before releasing its navigation callback context. This is source-level implementation; native WinCairo runtime acceptance still requires a Windows runner provisioned with the matching WebKit SDK and runtime.
-
-
-### Page metadata and loading feedback
-
-The WinCairo bridge subscribes to WebKit page-load state changes. Main-page title updates are stored per tab and reflected in the tab strip, including updates received while a tab is in the background. The toolbar loading indicator uses WebKit's estimated page-load progress rather than a simulated timer. Favicon retrieval is not included yet because it requires a separately verified icon/resource API path for the selected WinCairo SDK.
-
-
-### Keyboard shortcuts
-
-Nivora registers a UI-thread-scoped Win32 message hook so browser shortcuts remain available while a native WebKit child window owns keyboard focus:
-
-| Shortcut | Action |
-| --- | --- |
-| Ctrl+T | Open a new tab |
-| Ctrl+W | Close the active tab |
-| Ctrl+Tab | Switch to the next tab |
-| Ctrl+Shift+Tab | Switch to the previous tab |
-
-The hook consumes only these browser shortcuts and is removed before its callback context is released. Native WinCairo runtime behavior still requires validation on a Windows machine with the matching SDK.
-
-
-### Tab reordering
-
-Tabs in the horizontal tab strip can be reordered by dragging one tab onto another. Reordering uses stable internal tab IDs, so the active page and its WebKit view remain associated with the same tab while the tab order changes. The vertical tab layout is not yet a full tab list. Native WinCairo runtime validation is still pending.
-
-
-### Persistent browsing history
-
-Nivora records completed normal-mode HTTP/HTTPS page visits in a SQLite database at `%APPDATA%\\Nivora\\browser.sqlite3`. The storage layer supports recent-history queries, title/URL search, deleting an individual entry, and clearing all history. Private browsing is not implemented yet; do not treat the current browser as private.
+NIVORA source is MIT-licensed. Servo and all other third-party dependencies retain their own licenses and notices. Review and include all required third-party notices before redistribution.

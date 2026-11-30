@@ -137,4 +137,4 @@ The scaffold is **not yet compiled or executed**. No Windows build, successful n
 
 Build instructions and the current scope are in [`tools/servo-poc/README.md`](../tools/servo-poc/README.md). The isolated crate has its own Rust toolchain pin and uses Servo's Windows `no-wgl` feature, matching the upstream Windows servoshell manifest at the pinned revision.
 
-The next evidence-producing action is to run the documented Windows x64 build and fix any actual compiler/API/dependency errors before expanding input handling or attempting Slint integration.
+A dedicated GitHub Actions workflow now targets a native Windows x64 build of this isolated POC. The next evidence-producing gate is its first completed run; fix any actual compiler/API/dependency errors before attempting Slint integration.

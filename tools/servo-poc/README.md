@@ -26,13 +26,15 @@ The upstream Servo checkout pins Rust `1.99.1`. The nested `rust-toolchain.toml`
 
 ## Build and run (PowerShell)
 
-From the NIVORA repository root:
+From the NIVORA repository root, enter the nested directory first. Rustup selects the toolchain from the current working directory; passing a nested manifest path from the root would still select the root workspace toolchain.
 
 ```powershell
-cargo --version
+Push-Location .\tools\servo-poc
+rustup show active-toolchain
 rustc --version
-cargo build --manifest-path .\tools\servo-poc\Cargo.toml
-cargo run --manifest-path .\tools\servo-poc\Cargo.toml -- https://example.com/
+cargo build
+cargo run -- https://example.com/
+Pop-Location
 ```
 
 The first build is expected to be large: Servo compiles a substantial browser engine and its rendering/JavaScript dependencies. Do not interrupt the first dependency build unless necessary.

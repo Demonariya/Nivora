@@ -29,7 +29,7 @@ NIVORA is not a Chromium-based browser. Chromium, CEF, WebView2 and WebKit are n
 
 The existing Slint shell includes Dark/Light tokens, compact tab/navigation chrome, multiple tabs, keyboard shortcuts, tab reordering, and SQLite history primitives. These are existing source-level capabilities; native renderer behavior must be validated on Windows.
 
-The current application still directly constructs the legacy WebKit engine. An isolated Servo host scaffold now exists at [`tools/servo-poc`](tools/servo-poc/README.md), pinned to Servo revision `538d76323bd54c85d90cc06b73cae9e23709d013` and Rust `1.99.1`. It follows Servo's upstream Winit minimal embedder pattern and is deliberately outside the main workspace. **It has not yet been compiled or run on Windows.**
+The current application still directly constructs the legacy WebKit engine. An isolated Servo host scaffold now exists at [`tools/servo-poc`](tools/servo-poc/README.md), pinned to Servo revision `538d76323bd54c85d90cc06b73cae9e23709d013` and Rust `1.99.1`. It follows Servo's upstream Winit minimal embedder pattern, forwards native pointer/keyboard/IME events, and is deliberately outside the main workspace. A dedicated [Windows x64 Servo POC workflow](.github/workflows/servo-poc-windows.yml) now builds this target; its first run must complete before compilation can be considered verified.
 
 See the [Servo embedding feasibility audit](docs/servo-embedding-audit.md) and [roadmap](docs/roadmap.md).
 

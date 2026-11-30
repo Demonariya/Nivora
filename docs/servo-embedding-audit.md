@@ -128,7 +128,9 @@ The POC pins Servo source revision `538d76323bd54c85d90cc06b73cae9e23709d013` an
 - Servo `WindowRenderingContext`.
 - A `WebViewBuilder` and minimal `WebViewDelegate`.
 - Frame notification, `WebView::paint` and rendering-context presentation.
-- Window resize and mouse-wheel forwarding.
+- Window resize, HiDPI scale-factor and focus forwarding.
+- Mouse pointer movement, viewport-leave, button and wheel forwarding.
+- Common logical keys and physical key codes, modifier/repeat metadata, committed IME text, Alt+Left/Right history navigation and Ctrl+R reload.
 - A command-line initial URL with an `https://example.com/` default.
 
 The scaffold is **not yet compiled or executed**. No Windows build, successful navigation, visible frame, GPU initialization, or shutdown result is claimed. The expanded pointer/keyboard/navigation path is still source-only and uncompiled. Full physical-key mapping, IME composition/preedit, title/load UI, Slint integration and Windows CI remain open.

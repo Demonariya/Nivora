@@ -114,3 +114,25 @@ Upstream reference files:
 - Servo crate manifest: https://github.com/servo/servo/blob/538d76323bd54c85d90cc06b73cae9e23709d013/components/servo/Cargo.toml
 - Servo workspace toolchain: https://github.com/servo/servo/blob/538d76323bd54c85d90cc06b73cae9e23709d013/rust-toolchain.toml
 - Windows servoshell features: https://github.com/servo/servo/blob/538d76323bd54c85d90cc06b73cae9e23709d013/ports/servoshell/Cargo.toml
+
+
+## NIVORA isolated POC scaffold (2026-11-30)
+
+An initial standalone host has been added at `tools/servo-poc`. It is intentionally outside the root Cargo workspace so that the Servo-required Rust `1.99.1` toolchain does not silently raise the existing workspace's declared Rust `1.88` MSRV.
+
+The POC pins Servo source revision `538d76323bd54c85d90cc06b73cae9e23709d013` and follows the upstream `components/servo/examples/winit_minimal.rs` structure. It currently contains:
+
+- A Winit native window and event loop.
+- Rustls AWS-LC provider initialization.
+- Servo `ServoBuilder` and `EventLoopWaker`.
+- Servo `WindowRenderingContext`.
+- A `WebViewBuilder` and minimal `WebViewDelegate`.
+- Frame notification, `WebView::paint` and rendering-context presentation.
+- Window resize and mouse-wheel forwarding.
+- A command-line initial URL with an `https://example.com/` default.
+
+The scaffold is **not yet compiled or executed**. No Windows build, successful navigation, visible frame, GPU initialization, or shutdown result is claimed. Pointer/click/keyboard input, title/load UI, DPI changes, Slint integration and Windows CI remain open.
+
+Build instructions and the current scope are in [`tools/servo-poc/README.md`](../tools/servo-poc/README.md). The isolated crate has its own Rust toolchain pin and uses Servo's Windows `no-wgl` feature, matching the upstream Windows servoshell manifest at the pinned revision.
+
+The next evidence-producing action is to run the documented Windows x64 build and fix any actual compiler/API/dependency errors before expanding input handling or attempting Slint integration.

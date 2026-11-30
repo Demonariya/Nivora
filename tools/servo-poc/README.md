@@ -1,6 +1,6 @@
 # NIVORA Servo POC (Windows x64)
 
-This is the first isolated Servo host prototype for NIVORA. It intentionally does **not** link Slint yet. The goal is to prove that the pinned upstream Servo revision can build, start, create a WebView, render frames, resize, receive wheel input, and shut down in a minimal native Windows host before adding Slint event-loop and surface-sharing complexity.
+This is the first isolated Servo host prototype for NIVORA. It intentionally does **not** link Slint yet. The goal is to prove that the pinned upstream Servo revision can build, start, create a WebView, render frames, handle native input, resize, and shut down in a minimal native Windows host before adding Slint event-loop and surface-sharing complexity.
 
 ## Pinned upstream
 

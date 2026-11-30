@@ -21,7 +21,10 @@ Status labels describe evidence in this repository, not intended work. This road
 - [x] Implement the upstream Winit event-loop wakeup pattern using Servo's `EventLoopWaker` (source present; compilation not yet verified).
 - [x] Add a minimal `WebViewDelegate` and Servo/WebView construction path (source present; compilation not yet verified).
 - [x] Use Servo's `WindowRenderingContext` and frame paint/present path (source present; runtime not yet verified).
-- [x] Add initial URL argument, window resize forwarding and mouse-wheel forwarding (source present; runtime not yet verified).\n- [x] Add pointer movement, viewport-leave and mouse-button forwarding (source present; runtime not yet verified).\n- [x] Add common logical-key, modifier, repeat and committed-IME forwarding (source present; runtime not yet verified).\n- [x] Add Alt+Left/Right history navigation, Ctrl+R reload, focus forwarding and HiDPI scale updates (source present; runtime not yet verified).
+- [x] Add initial URL argument, window resize forwarding and mouse-wheel forwarding (source present; runtime not yet verified).
+- [x] Add pointer movement, viewport-leave and mouse-button forwarding (source present; runtime not yet verified).
+- [x] Add common logical-key/physical-code, modifier, repeat and committed-IME forwarding (source present; runtime not yet verified).
+- [x] Add Alt+Left/Right history navigation, Ctrl+R reload, focus forwarding and HiDPI scale updates (source present; runtime not yet verified).
 - [ ] Install/verify the exact Windows MSVC, Windows SDK and Servo native/media dependencies.
 - [ ] Build Servo for Windows x64 from the isolated POC.
 - [ ] Run the POC and capture evidence of a local HTML page and a live HTTPS page rendering.

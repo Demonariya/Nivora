@@ -15,22 +15,23 @@ Status labels describe evidence in this repository, not intended work. This road
 
 ## Milestone 1 — Servo feasibility and Windows proof of concept
 
-- [ ] Pin a Servo git revision and compatible Rust toolchain.
-- [ ] Record the exact MSVC, Windows SDK, GStreamer and graphics dependencies.
-- [ ] Build Servo for Windows x64 using a reproducible setup.
-- [ ] Add a dedicated `nivora-servo` crate using Servo's public embedding API.
-- [ ] Implement `EventLoopWaker` without busy polling.
-- [ ] Implement a minimal `ServoDelegate` and `WebViewDelegate`.
-- [ ] Implement or adapt a supported `RenderingContext`.
-- [ ] Create and present a WebView.
-- [ ] Load local HTML and a live HTTPS page.
+- [x] Select and pin an exact Servo source revision for the isolated POC: `538d76323bd54c85d90cc06b73cae9e23709d013`.
+- [x] Pin the isolated POC Rust toolchain to Servo's upstream `1.99.1`; the root workspace MSRV/toolchain is intentionally unchanged.
+- [x] Add an isolated POC under `tools/servo-poc`, outside the main Cargo workspace.
+- [x] Implement the upstream Winit event-loop wakeup pattern using Servo's `EventLoopWaker` (source present; compilation not yet verified).
+- [x] Add a minimal `WebViewDelegate` and Servo/WebView construction path (source present; compilation not yet verified).
+- [x] Use Servo's `WindowRenderingContext` and frame paint/present path (source present; runtime not yet verified).
+- [x] Add initial URL argument, window resize forwarding and mouse-wheel forwarding (source present; runtime not yet verified).
+- [ ] Install/verify the exact Windows MSVC, Windows SDK and Servo native/media dependencies.
+- [ ] Build Servo for Windows x64 from the isolated POC.
+- [ ] Run the POC and capture evidence of a local HTML page and a live HTTPS page rendering.
 - [ ] Verify title/load notifications, navigation, reload and history traversal.
-- [ ] Forward keyboard, pointer and wheel input.
-- [ ] Verify resize, DPI, focus, visibility and teardown.
+- [ ] Forward and verify keyboard, pointer, click and text input.
+- [ ] Verify resize, DPI, focus, visibility, GPU behavior and clean teardown.
 - [ ] Integrate the rendering surface with the existing Slint chrome on Windows.
-- [ ] Add a native Windows CI job that compiles and launches the Servo host.
+- [ ] Add a native Windows CI job that compiles the actual POC.
 
-**Acceptance gate:** a Windows x64 prototype visibly renders and navigates real web content through Servo, with repeatable startup/shutdown and no WebKit, Chromium, CEF or WebView2 runtime.
+**Acceptance gate:** a Windows x64 prototype visibly renders and navigates real web content through Servo, with repeatable startup/shutdown and no WebKit, Chromium, CEF or WebView2 runtime. Source scaffolding does not satisfy this gate.
 
 ## Milestone 2 — native browser core
 
@@ -78,4 +79,4 @@ Status labels describe evidence in this repository, not intended work. This road
 - Keep engine-specific types out of browser-domain and UI contracts.
 - Never mark a gate complete without executing its validation.
 
-**Current milestone:** Milestone 1 — Servo feasibility and Windows proof of concept. The repository audit is complete; the Servo adapter and native rendering integration are not yet implemented.
+**Current milestone:** Milestone 1 — isolated Servo Windows proof of concept. The source scaffold is committed; Windows compilation and runtime rendering remain unverified.

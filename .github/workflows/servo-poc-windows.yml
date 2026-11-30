@@ -39,6 +39,11 @@ jobs:
           cargo --version
           cl.exe
 
+      - name: Verify POC formatting
+        shell: pwsh
+        working-directory: tools/servo-poc
+        run: cargo fmt --check
+
       - name: Restore Cargo cache
         uses: actions/cache@v4
         with:
